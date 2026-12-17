@@ -18,7 +18,10 @@
   function rosto(b, t) { return '<span class="ros"><i ' + pos(b) + '></i><u>' + t + '</u></span>'; }
   function hora(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function estrela(c) { return '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1.500-9 8 2.500 12L20 29.500 9.500 35.500 12 23.500l-9-8L15 14Z" fill="' + c + '" stroke="' + c + '" stroke-width="3" stroke-linejoin="round"/></svg>'; }
+  // QR code no canto, pedido pelo administrador no meio da partida: some sozinho
+  var qrT = 0; function canto(on) { clearTimeout(qrT); qrT = on ? setTimeout(function () { canto(false); }, 45000) : 0; $('canto').hidden = !on; }
   function sala() {
+    if (f.etapa !== 'jogo') canto(false);
     var a = f.ativos(), jogo = f.etapa === 'jogo', fim = f.etapa === 'fim', S = f.mo === 'solo', vivo = jogo && a.length; $('entra').hidden = $('menu').hidden = !!vivo; $('hud').hidden = $('info').hidden = !jogo; $('solo').hidden = !(S && (jogo || fim)); if (!jogo) $('msg').hidden = true; if (vivo) { $('menu').blur(); return; }
     var rk = fim && S ? f.ranque() : []; $('est').hidden = !(fim && f.ganhou && !S);
     $('tit').textContent = jogo ? 'Jogo em pausa' : !fim ? (a.length ? (S ? 'Corrida de ' + E.PORTAS_S + ' portas' : f.F.nome) : 'Escape') : S ? (f.ordemCh.length ? pessoa(rk[0].b)[1] + ' escapou primeiro!' : 'Ninguém escapou') : f.ganhou ? 'Vocês escaparam!' : 'O tempo acabou';
@@ -29,22 +32,24 @@
   function sai() { var v = function () { location.href = location.hostname.indexOf('github.io') > 0 ? '/' : '../'; }; if (rede) rede.fecha().then(v); else v(); }
   $('menu').onclick = sai; var tMenu = null;
   function mostraMenu() { $('menu').hidden = false; $('menu').focus(); clearTimeout(tMenu); if (f.etapa === 'jogo' && $('entra').hidden) tMenu = setTimeout(function () { if (f.etapa === 'jogo' && f.ativos().length) { $('menu').hidden = true; $('menu').blur(); } }, 6000); }
+  // a partida acabou (ou todos saíram e ela parou): quem estava esperando entra
+  function libera() { if (f.esp.length && (f.etapa !== 'jogo' || !f.ativos().length)) { f.libera(); sala(); } }
   function comeca() { if (!f.ativos().length) return; var u = f.js.map(function (p) { return p.b; }); f.comeca(0, EL.filter(function (e) { return u.indexOf(e[0]) < 0; }).map(function (e) { return [e[0], e[1].replace(' Carmela', '')]; })); (f.np || []).forEach(function (x) { foto('b_' + x[0]); }); fundo(); sala(); }
   function estado(uid, o) {                                // comandos numerados: cada um vale uma vez só, na ordem, mesmo que o pacote chegue atrasado ou repetido
-    var p = f.j(uid), q = quem[uid]; if (!p || !q || q.ss !== o.ss) return; p.atraso = o.r || 0; q.pg = o.pg; (o.cm || []).forEach(function (c) { if (c[0] > q.n) { q.n = c[0]; comando(uid, p, c[1], c[2]); } });
+    var p = f.j(uid), q = quem[uid]; if (!p && q && q.ss === o.ss && f.espera(uid)) { q.pg = o.pg; return; } if (!p || !q || q.ss !== o.ss) return; p.atraso = o.r || 0; q.pg = o.pg; (o.cm || []).forEach(function (c) { if (c[0] > q.n) { q.n = c[0]; comando(uid, p, c[1], c[2]); } });
   }
   function comando(uid, p, k, x) {
     if (f.etapa === 'jogo') { if (k === 'vai') return f.vai(uid, x); if (k === 'r') return f.responde(uid, x[0], x[1]); if (k === 'x') { p.pn = null; return; } if (k === 'dica') return f.pedeDica(uid); }
-    if (f.ativos()[0] !== p) return; if (k === 'sai') return sai(); if (f.etapa === 'jogo') { if (k === 'para') { f.etapa = 'sala'; f.zera(1); } return sala(); }
+    if (f.ativos()[0] !== p) return; if (k === 'qr') { if (f.etapa === 'jogo') canto(!qrT); return; } if (k === 'sai') return sai(); if (f.etapa === 'jogo') { if (k === 'para') { f.etapa = 'sala'; f.zera(1); } return sala(); }
     if (k === 'mo') f.mo = x === 'solo' ? 'solo' : 'junto'; if (k === 'dif') f.dif = x === 'dificil' ? 'dificil' : 'normal'; if (k === 'fase' && E.FASES[x]) { f.fase = x; f.etapa = 'sala'; f.np = null; f.zera(1); fundo(); } if (k === 'comeca') return comeca(); sala();
   }
   var ordem = { c: '', u: [] }; try { ordem = JSON.parse(localStorage.getItem('es_ordem')) || ordem; } catch (e) { }       // se a TV recarregar, o administrador continua o mesmo
   function ordena(uid) { var c = $('cod').textContent; if (ordem.c !== c) ordem = { c: c, u: [] }; if (ordem.u.indexOf(uid) < 0) ordem.u.push(uid); if (f.etapa !== 'jogo') f.js.sort(function (a, b) { return ordem.u.indexOf(a.uid) - ordem.u.indexOf(b.uid); }); try { localStorage.setItem('es_ordem', JSON.stringify(ordem)); } catch (e) { } }
   if (window.Rede) {
     rede = window.Rede.TV({
-      sala: function (cod) { var u = new URL('celular.html', location.href); u.search = '?sala=' + cod; var q = window.qrcode(0, 'M'); q.addData(u.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('cod').textContent = cod; $('url').textContent = 'Ou abra ' + u.href.replace(/^https?:\/\//, '').split('?')[0]; sala(); },
-      entra: function (uid, b) { var r = f.entra(uid, pessoa(b.b)[0]); if (r.ok) { if (!quem[uid] || quem[uid].ss !== b.ss) quem[uid] = { ss: b.ss, n: +b.c || 0 }; foto('b_' + f.j(uid).b); ordena(uid); sala(); } return r; },
-      saiu: function (uid) { f.sai(uid); ordem.u = ordem.u.filter(function (x) { return x !== uid; }); delete quem[uid]; sala(); }, estado: estado
+      sala: function (cod) { var u = new URL('celular.html', location.href); u.search = '?sala=' + cod; var q = window.qrcode(0, 'M'); q.addData(u.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('cod').textContent = cod; var ent = new URL('../entrar', location.href).href.replace(/^https?:\/\//, ''), q2 = window.qrcode(0, 'L'); q2.addData(u.href); q2.make(); $('canto').innerHTML = q2.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '<b>' + cod + '</b><span>' + ent + '</span>'; $('url').textContent = 'Ou abra ' + ent + ' e digite o código'; sala(); },
+      entra: function (uid, b) { var r = f.entra(uid, pessoa(b.b)[0]); if (r.ok) { if (!quem[uid] || quem[uid].ss !== b.ss) quem[uid] = { ss: b.ss, n: +b.c || 0 }; foto('b_' + pessoa(b.b)[0]); ordena(uid); if (r.esp) f.diz(pessoa(b.b)[1] + ' entra na próxima partida', 'pedido'); sala(); } return r; },
+      saiu: function (uid) { f.sai(uid); ordem.u = ordem.u.filter(function (x) { return x !== uid; }); delete quem[uid]; libera(); sala(); }, estado: estado
     });
     rede.abre().catch(function (e) { $('txt').textContent = e.message || 'Não consegui abrir a sala.'; });
   }
@@ -114,7 +119,7 @@
     if (qd === 90) { if (soma / qd > 24 && Q > .5 && document.visibilityState === 'visible' && ++lentos > 1) { tam(Q > .7 ? .667 : .5); lentos = 0; } window.__fps = Math.round(1000 * qd / soma); soma = qd = 0; }
     var antes = f.etapa; f.anda(dt);
     if (antes === 'jogo' && f.etapa === 'fim') { if (f.ganhou && f.mo !== 'solo' && f.resta > rec) { rec = f.resta; try { localStorage.setItem('es_rec', rec); } catch (e) { } } sala(); }
-    desenha(t); if (++n % 4 === 0) textos(); if (rede) f.ativos().forEach(function (p) { rede.envia(p.uid, f.ve(p.uid), quem[p.uid] ? quem[p.uid].pg : 0); });
+    libera(); desenha(t); if (++n % 4 === 0) textos(); if (rede) f.ativos().concat(f.esp).forEach(function (p) { var v = f.ve(p.uid); v.qr = qrT ? 1 : 0; rede.envia(p.uid, v, quem[p.uid] ? quem[p.uid].pg : 0); });
   }
   requestAnimationFrame(quadroTela);
 })();

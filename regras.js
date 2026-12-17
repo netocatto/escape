@@ -199,7 +199,7 @@
   // ==================================================================== o jogo
   var JUNTA = [['lanterna', 'pilha', 'luz', 'Lanterna e pilha: agora temos luz!'], ['vela', 'fosforo', 'velac', 'Vela e fósforo: agora temos luz!']];
   var ITEM = { osso: 'Osso', lanterna: 'Lanterna', pilha: 'Pilha', luz: 'Lanterna acesa', fusivel: 'Fusível', manivela: 'Manivela', vela: 'Vela', fosforo: 'Fósforos', velac: 'Vela acesa', regador: 'Regador', carvao: 'Carvão' };
-  function Jogo(som) { this.som = som || function () { }; this.fase = 'museu'; this.dif = 'normal'; this.mo = 'junto'; this.etapa = 'sala'; this.js = []; this.t = 0; this.msgN = 0; this.np = null; this.zera(1); }
+  function Jogo(som) { this.som = som || function () { }; this.fase = 'museu'; this.dif = 'normal'; this.mo = 'junto'; this.etapa = 'sala'; this.js = []; this.t = 0; this.msgN = 0; this.np = null; this.esp = []; this.zera(1); }
   var F = Jogo.prototype;
   F.j = function (u) { return this.js.filter(function (p) { return p.uid === u; })[0]; };
   F.ativos = function () { return this.js.filter(function (p) { return p.on; }); };
@@ -207,13 +207,17 @@
     var s = this; this.sd = sd; this.F = F0[this.fase]; this.K = gera(this.fase, sd, this.dif === 'dificil', this.np); this.ab = {}; this.us = {}; this.vis = {}; this.dono = {}; this.bolsa = []; this.msg = null; this.fuga = 0; this.ganhou = false; this.dk = {}; this.puxou = {}; this.feito = {};
     this.tipos = [0].concat(mistura(faixa(SOLO.length - 1, 1), sorte(sd ^ 77)).slice(0, PORTAS_S - 1).sort(function (a, b) { return a - b; })); this.js = this.js.filter(function (p) { return p.on; }); this.js.forEach(function (p, i) { s.nasce(p, i); }); this.ordemCh = [];
   };
-  F.nasce = function (p, i) { var S = this.F.salas[this.F.ini], n = i % 4; p.lug = i; p.x = S[1] + S[3] / 2 + (n - 1.5) * Math.min(105, S[3] / 5); p.y = S[5] + (i > 3 ? 62 : 0); p.sala = this.F.ini; p.vx = p.vy = p.passo = 0; p.dir = 'frente'; p.esq = false; p.rota = null; p.pn = null; p.pnN = p.pnN || 0; p.msg = null; p.solo = { p: 0, trava: 0, sd: (this.sd + (i + 1) * 7919) >>> 0, fim: 0 }; };
+  F.nasce = function (p, i) { p.novo = false; var S = this.F.salas[this.F.ini], n = i % 4; p.lug = i; p.x = S[1] + S[3] / 2 + (n - 1.5) * Math.min(105, S[3] / 5); p.y = S[5] + (i > 3 ? 62 : 0); p.sala = this.F.ini; p.vx = p.vy = p.passo = 0; p.dir = 'frente'; p.esq = false; p.rota = null; p.pn = null; p.pnN = p.pnN || 0; p.msg = null; p.solo = { p: 0, trava: 0, sd: (this.sd + (i + 1) * 7919) >>> 0, fim: 0 }; };
+  // quem chega no meio da partida espera e entra quando ela acaba; quem só caiu da internet volta na hora
+  F.espera = function (u) { return this.esp.filter(function (x) { return x.uid === u; })[0]; };
+  F.libera = function () { var s = this, l = this.esp; this.esp = []; this.soltando = true; l.forEach(function (x) { s.entra(x.uid, x.b); }); this.soltando = false; };
   F.entra = function (u, b) {
-    var p = this.j(u), o = this.ativos().filter(function (x) { return x.uid !== u; }); if (o.some(function (x) { return x.b === b; })) return { erro: 'Esse boneco já foi escolhido. Pegue outro.', oc: o.map(function (x) { return x.b; }) };
-    if (!p && o.length >= MAX) return { erro: 'A sala está cheia: são 8 pessoas no máximo.' }; if (!p) { p = { uid: u }; this.js.push(p); this.nasce(p, this.js.length - 1); } p.b = b; p.on = true; return { ok: true };
+    var p = this.j(u), o = this.ativos().concat(this.esp).filter(function (x) { return x.uid !== u; }); if (o.some(function (x) { return x.b === b; })) return { erro: 'Esse boneco já foi escolhido. Pegue outro.', oc: o.map(function (x) { return x.b; }) };
+    var E = this.espera(u); if (!p && this.etapa === 'jogo' && !this.soltando && (E || this.ativos().length)) { if (!E && this.js.length + this.esp.length >= MAX) return { erro: 'A sala está cheia: são 8 pessoas no máximo.' }; if (!E) this.esp.push(E = { uid: u }); E.b = b; return { ok: true, esp: true }; }
+    if (!p && o.length >= MAX) return { erro: 'A sala está cheia: são 8 pessoas no máximo.' }; var novo = !p; if (!p) { p = { uid: u }; this.js.push(p); this.nasce(p, this.js.length - 1); } p.b = b; p.on = true; if (this.etapa === 'fim' && novo) p.novo = true; return { ok: true };
   };
   F.sai = function (u) {
-    var p = this.j(u), s = this; if (!p) return; p.on = false; p.rota = null; p.pn = null; if (this.etapa !== 'jogo') this.js = this.js.filter(function (x) { return x !== p; });
+    this.esp = this.esp.filter(function (x) { return x.uid !== u; }); var p = this.j(u), s = this; if (!p) return; p.on = false; p.rota = null; p.pn = null; if (this.etapa !== 'jogo') this.js = this.js.filter(function (x) { return x !== p; });
     var a = this.ativos()[0]; if (a) Object.keys(this.dono).forEach(function (k) { if (s.dono[k] === u) { s.dono[k] = a.uid; s.avisa(a, 'Você herdou: ' + s.K.nome[k], 'bom'); } });   // ninguém leva um número embora
   };
   F.comeca = function (sd, livres) {
@@ -272,7 +276,7 @@
   F.portaSolo = function (p) { var o = p.solo; if (o.c !== o.p) { o.c = o.p; o.E = solo(this.tipos, o.sd, o.p); } return o.E; };
   F.respondeSolo = function (p, id, txt) { var o = p.solo; if (o.trava > 0 || o.fim || id !== 's' + o.p) return; if (txt === this.portaSolo(p).r) this.passa(p); else { o.trava = 8; this.som('erro'); this.avisa(p, 'Não é essa. Espere 8 segundos'); } };
   F.passa = function (p) { var o = p.solo; o.p++; this.som('pronto'); if (o.p >= PORTAS_S) { o.trava = 0; o.fim = this.total - this.resta; this.ordemCh.push(p.uid); this.diz(this.ordemCh.length + 'º a escapar!', 'bom', 4); } };
-  F.ranque = function () { return this.ativos().slice().sort(function (a, b) { return (a.solo.fim || 1e9) - (b.solo.fim || 1e9) || b.solo.p - a.solo.p; }); };
+  F.ranque = function () { return this.ativos().filter(function (p) { return !p.novo; }).sort(function (a, b) { return (a.solo.fim || 1e9) - (b.solo.fim || 1e9) || b.solo.p - a.solo.p; }); };
 
   // ---- andamento
   F.move = function (p, dt) {
@@ -289,7 +293,7 @@
     if (this.mo === 'solo' && a.every(function (p) { return p.solo.fim; })) this.termina(true);
   };
   F.ve = function (u) {                                    // o que cada celular precisa saber
-    var p = this.j(u), s = this, a = this.ativos(); if (!p) return null; var o = { et: this.etapa, fa: this.fase, di: this.dif, mo: this.mo, adm: a[0] === p, js: a.map(function (x) { return x.b; }) };
+    var p = this.j(u), s = this, a = this.ativos(); if (this.espera(u)) return { et: 'espera' }; if (!p) return null; var o = { et: this.etapa, fa: this.fase, di: this.dif, mo: this.mo, adm: a[0] === p, js: a.map(function (x) { return x.b; }) };
     if (this.etapa === 'sala') return o; if (this.etapa === 'fim') { o.ok = this.ganhou; o.es = this.estrelas(); o.t = Math.round(this.resta); if (this.mo === 'solo') o.rk = this.ranque().map(function (x) { return [x.b, Math.round(x.solo.fim), x.solo.p]; }); return o; }
     var g = p.msg || (this.msg && this.mo !== 'solo' ? this.msg : null); o.t = Math.ceil(this.resta); o.g = g ? [g.n, g.t, g.k] : null;
     if (this.mo === 'solo') { var q = p.solo; o.sd = q.sd; o.tp = this.tipos; o.p = q.p; o.tr = Math.ceil(q.trava); o.fim = Math.round(q.fim); o.po = this.ranque().indexOf(p) + 1; o.pu = q.pulou ? 1 : 0; return o; }
