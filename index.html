@@ -44,8 +44,8 @@ body{background:#0f0d2b;color:#231b58;font-family:Outfit,system-ui,sans-serif;ov
 #solo{position:absolute;left:0;right:0;top:0;bottom:0;padding:7rem 1.9rem 1.6rem;background:#1b1740;z-index:0;isolation:isolate;display:flex;flex-direction:column;justify-content:center;gap:.8rem}
 .pista{position:relative;flex:1;max-height:9rem;border-radius:1.6rem;background:#3a3278;color:#fff}
 .pista b{position:absolute;left:1.6rem;top:50%;transform:translateY(-50%);font-size:1.9rem}.pista em{position:absolute;right:1rem;top:50%;transform:translateY(-50%);font:700 2.2rem Outfit,sans-serif;color:#ffd84d}
-.po{position:absolute;top:8%;height:84%;width:3.4rem;border-radius:.6rem .6rem 0 0;background:#8a5a36;box-shadow:0 0 0 .35rem #1b1740}.po.ag{background:#e79d4d}.po.ab{background:#2fb866}
-.po:nth-of-type(1){left:24%}.po:nth-of-type(2){left:36.4%}.po:nth-of-type(3){left:48.8%}.po:nth-of-type(4){left:61.2%}.po:nth-of-type(5){left:73.6%}.po:nth-of-type(6){left:86%}
+.po{position:absolute;top:8%;height:84%;width:3rem;border-radius:.6rem .6rem 0 0;background:#8a5a36;box-shadow:0 0 0 .35rem #1b1740}.po.ag{background:#e79d4d}.po.ab{background:#2fb866}
+.po:nth-of-type(1){left:24.0%}.po:nth-of-type(2){left:33.3%}.po:nth-of-type(3){left:42.6%}.po:nth-of-type(4){left:51.9%}.po:nth-of-type(5){left:61.2%}.po:nth-of-type(6){left:70.5%}.po:nth-of-type(7){left:79.8%}.po:nth-of-type(8){left:89.1%}
 .bo{position:absolute;bottom:.1rem;width:5rem;height:5.94rem;background-size:600% 300%;transition:left .7s;z-index:1}
 #solo.n1 .bo,#solo.n2 .bo,#solo.n3 .bo,#solo.n4 .bo{width:6.6rem;height:7.84rem}
 </style>
@@ -53,9 +53,9 @@ body{background:#0f0d2b;color:#231b58;font-family:Outfit,system-ui,sans-serif;ov
 <body>
 <main id="tela">
   <canvas id="fundo" width="1920" height="1080" aria-hidden="true"></canvas>
-  <canvas id="jogo" width="1920" height="1080" role="img" aria-label="Planta do museu"></canvas>
+  <canvas id="jogo" width="1920" height="1080" role="img" aria-label="Planta da fase"></canvas>
   <div id="solo" hidden></div>
-  <div id="hud" hidden><div id="sob" hidden>Cada um por si: 6 portas</div><div id="cads"></div><div id="bolsa"></div><div id="tempo"></div></div>
+  <div id="hud" hidden><div id="sob" hidden>Cada um por si: 8 portas</div><div id="cads"></div><div id="bolsa"></div><div id="tempo"></div></div>
   <div id="msg" role="status" hidden></div>
   <div id="info" hidden></div>
   <section id="entra"><div id="cx"><div id="qr"></div><div><h1 id="tit">Escape</h1><div id="est" hidden></div><p id="txt">Abrindo a sala…</p><div id="gente"></div><div id="cod"></div><small id="url"></small></div></div></section>
@@ -64,11 +64,11 @@ body{background:#0f0d2b;color:#231b58;font-family:Outfit,system-ui,sans-serif;ov
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=1"></script>
-<script src="qrcode.js?v=1"></script>
-<script src="elenco.js?v=1"></script>
-<script src="regras.js?v=1"></script>
-<script src="rede.js?v=1"></script>
-<script src="tv.js?v=1"></script>
+<script src="firebase-config.js?v=2"></script>
+<script src="qrcode.js?v=2"></script>
+<script src="elenco.js?v=2"></script>
+<script src="regras.js?v=2"></script>
+<script src="rede.js?v=2"></script>
+<script src="tv.js?v=2"></script>
 </body>
 </html>

@@ -54,7 +54,7 @@
           try { localStorage.setItem('es_sala', JSON.stringify({ cod: T.cod, uid: db.uid, em: Date.now() })); } catch (e) { }
           db.onChildAdded(base() + '/inbox', function (k, m) {
             db.remove(base() + '/inbox/' + k); var b = m && m.uid && le(m.corpo); if (!b || b.jogo !== 'escape') return;
-            if (b.a === 'entra') { var r = f.entra(m.uid, b) || {}; if (!r.ok) return manda(m.uid, { a: 'nao', req: m.req, m: r.erro, oc: r.oc, n: Date.now() }); var g = gente[m.uid] = gente[m.uid] || { pc: null, dc: null }; g.some = false; g.ss = b.ss; g.seq = -1; g.modo = 'internet'; g.ultimo = Date.now(); g.ult = ''; g.tView = 0; g.pong = 0; manda(m.uid, { a: 'ok', req: m.req, n: Date.now() }); }
+            if (b.a === 'entra') { var r = f.entra(m.uid, b) || {}; if (!r.ok) return manda(m.uid, { a: 'nao', req: m.req, m: r.erro, oc: r.oc, n: Date.now() }); var g = gente[m.uid] = gente[m.uid] || { pc: null, dc: null }; g.some = false; if (g.ss !== b.ss) { g.ss = b.ss; g.seq = -1; } g.modo = 'internet'; g.ultimo = Date.now(); g.ult = ''; g.tView = 0; g.pong = 0; manda(m.uid, { a: 'ok', req: m.req, n: Date.now() }); }
             else if (b.a === 'sdp') responde(m.uid, b.sdp); else if (b.a === 'st') chega(m.uid, b.st, 'internet');
           });
           // quem perde a presença e também para de mandar sinal saiu de verdade (bateria, tela bloqueada, página fechada)
@@ -72,7 +72,7 @@
   function Celular(f) {
     var C = { modo: 'internet', ms: 0 }, db, cod, pc = null, dc = null, unsub = [], q = 0, ss = Math.random().toString(36).slice(2, 8), st = {}, ult = '', tEnv = 0, ping = 0, tPing = {}, criado = null, req = null, dentro = false, agenda = null, tent = 0, tRec = 0;
     function pede(tipo, b) { b.jogo = 'escape'; var m = { uid: db.uid, tipo: tipo, corpo: JSON.stringify(b) }; if (tipo === 'join') m.req = req; return db.push('salas/' + cod + '/inbox', m).catch(function () { f.rede('Sem internet'); }); }
-    function chama() { req = Math.random().toString(36).slice(2, 10); tRec = performance.now(); return pede('join', { a: 'entra', b: st.b, ss: ss, c: [st.a || 0, st.cm ? st.cm[0] : 0, st.d ? st.d[0] : 0] }); }
+    function chama() { req = Math.random().toString(36).slice(2, 10); tRec = performance.now(); return pede('join', { a: 'entra', b: st.b, ss: ss, c: st.n || 0 }); }
     function liga() {
       if (!G.RTCPeerConnection) return; if (pc) { try { pc.close(); } catch (e) { } } var c = pc = new RTCPeerConnection(GELO), d = c.createDataChannel('c', { ordered: false, maxRetransmits: 0 });
       d.onopen = function () { if (c !== pc) return; dc = d; C.modo = 'direto'; tent = 0; ult = ''; manda(true); }; d.onmessage = function (m) { recebe(le(m.data)); };
@@ -106,7 +106,7 @@
     };
     setInterval(function () { manda(); }, 45);
     setInterval(function () { if (!dentro) return; ping++; tPing[ping] = performance.now(); delete tPing[ping - 8]; manda(true); if (document.visibilityState === 'visible' && performance.now() - tRec > 5000) { tent = 0; chama(); } }, 1500);
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && dentro) { if (!dc || dc.readyState !== 'open') { tent = 0; chama(); } } else C.poe({ x: 0, y: 0, u: 0 }); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && dentro) { if (!dc || dc.readyState !== 'open') { tent = 0; chama(); } } else C.poe({}); });
     return C;
   }
   G.Rede = { TV: TV, Celular: Celular };
