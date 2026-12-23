@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Escape</title>
+<style>
+@font-face{font-family:Outfit;src:url(fonts/outfit.woff2) format("woff2");font-weight:100 900;font-display:block}
+*{box-sizing:border-box;margin:0}
+html{font-size:1vw;font-size:min(1vw,1.7778vh)}
+body{background:#0f0d2b;color:#231b58;font-family:Outfit,system-ui,sans-serif;overflow:hidden;height:100vh;display:flex;align-items:center;justify-content:center}
+#tela{position:relative;width:100rem;height:56.25rem;overflow:hidden;background:#0f0d2b}
+#fundo,#jogo{position:absolute;left:0;top:0;width:100%;height:100%}
+[hidden]{display:none!important}
+#gente{display:flex;flex-wrap:wrap;gap:.7rem;max-width:50rem;margin-top:1.4rem}
+.ros{display:flex;align-items:center;gap:.6rem;padding:.2rem 1.2rem .2rem .3rem;border-radius:1.6rem;background:#eeebfb;font-size:1.3rem;line-height:1.5rem}
+.ros i{display:block;width:5rem;height:5rem;border-radius:50%;background:url(../../turma/rostos.webp?v=1) 0 0/2800% 100%}
+.ros b{display:block;font-size:1.6rem;line-height:1.8rem}
+.ros u{text-decoration:none}
+#msg{position:absolute;left:50%;bottom:4rem;transform:translateX(-50%);padding:.9rem 2rem;border-radius:2rem;background:#231b58;color:#fff;font-size:2rem;font-weight:700;white-space:nowrap}
+#msg.bom{background:#1b7f4b}#msg.ruim{background:#c92a2a}
+#info{position:absolute;right:1.6rem;bottom:1.2rem;padding:.4rem 1.1rem;border-radius:1.2rem;background:rgba(255,255,255,.85);font-size:1.25rem;font-weight:500}
+#canto{position:absolute;right:1.6rem;bottom:1.4rem;width:17rem;padding:1.1rem;border-radius:1.8rem;background:#fff;color:#231b58;text-align:center;box-shadow:0 .6rem 2.4rem rgba(29,22,56,.45)}
+#canto svg{display:block;width:100%;height:auto}#canto b{display:block;margin-top:.5rem;font-size:3rem;line-height:1.1;letter-spacing:.2rem}#canto span{display:block;font-size:1.05rem;line-height:1.2}
+#entra{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(15,13,43,.6)}
+#cx{display:flex;gap:3.4rem;align-items:center;max-width:92rem;padding:2.8rem 3.4rem;border-radius:3rem;background:#fff}
+#qr{width:23rem;height:23rem}#qr svg{display:block;width:100%;height:100%}
+#cx h1{font-size:4rem;line-height:1.1;margin-bottom:1.2rem}
+#cx p{font-size:1.9rem;line-height:1.4;max-width:44rem}
+#est{display:flex;gap:1.4rem;margin:.6rem 0 1.4rem}#est svg{width:8rem;height:8rem}
+#cod{font-size:4.6rem;font-weight:700;letter-spacing:.4rem;color:#4b3fe0;line-height:1.3}
+#cx small{font-size:1.5rem;color:#5b5486}
+#menu{position:absolute;right:1.6rem;bottom:1.4rem;padding:.8rem 1.8rem;border:0;border-radius:2rem;background:#fff;color:#231b58;font:700 1.7rem/1.3 Outfit,system-ui,sans-serif;cursor:pointer;outline:0}
+#menu:focus{box-shadow:0 0 0 .5rem #4b3fe0}
+#hud{position:absolute;left:1.9rem;right:1.9rem;top:1.2rem;height:4.6rem;display:flex;gap:.9rem;align-items:center;font-weight:700}
+#hud>div{height:4.6rem;border-radius:1.3rem;background:#fff}
+#tempo{margin-left:auto;padding:0 1.6rem;font-size:2.6rem;line-height:4.6rem;font-variant-numeric:tabular-nums}#tempo.fim{background:#e0304a;color:#fff}
+#cads{display:flex;gap:.4rem;padding:.4rem .6rem}
+.cad{display:flex;align-items:center;gap:.5rem;padding:0 1rem 0 .5rem;border-radius:1rem;color:#8d86b8;font-size:1.4rem;font-weight:600}.cad svg{width:2.1rem;height:2.45rem}.cad span{color:#4a4278}
+.cad i{display:block;width:3.4rem;height:3.4rem;border-radius:50%;background:url(../../turma/rostos.webp?v=1) 0 0/2800% 100%}.cad.ab{background:#d9f5e3;color:#1b7f4b}.cad.ab span{color:#14532d}
+#sob{padding:0 1.6rem;font-size:1.9rem;line-height:4.6rem}
+#bolsa{padding:0 1.4rem;font-size:1.5rem;line-height:4.6rem;font-weight:500;white-space:nowrap}
+#msg{bottom:auto;top:29.85rem;transform:translate(-50%,-50%);padding:.35rem 1.6rem;font-size:1.75rem;line-height:2.2rem;z-index:3;box-shadow:0 .6rem 2rem rgba(0,0,0,.35)}#msg.dica{background:#ffc93d;color:#3a2600}
+#info{right:1.9rem;bottom:0;padding:0 .9rem;font-size:1rem;line-height:1.3rem}
+#solo{position:absolute;left:0;right:0;top:0;bottom:0;padding:7rem 1.9rem 1.6rem;background:#1b1740;z-index:0;isolation:isolate;display:flex;flex-direction:column;justify-content:center;gap:.8rem}
+.pista{position:relative;flex:1;max-height:9rem;border-radius:1.6rem;background:#3a3278;color:#fff}
+.pista b{position:absolute;left:1.6rem;top:50%;transform:translateY(-50%);font-size:1.9rem}.pista em{position:absolute;right:1rem;top:50%;transform:translateY(-50%);font:700 2.2rem Outfit,sans-serif;color:#ffd84d}
+.po{position:absolute;top:8%;height:84%;width:3rem;border-radius:.6rem .6rem 0 0;background:#8a5a36;box-shadow:0 0 0 .35rem #1b1740}.po.ag{background:#e79d4d}.po.ab{background:#2fb866}
+.po:nth-of-type(1){left:24.0%}.po:nth-of-type(2){left:33.3%}.po:nth-of-type(3){left:42.6%}.po:nth-of-type(4){left:51.9%}.po:nth-of-type(5){left:61.2%}.po:nth-of-type(6){left:70.5%}.po:nth-of-type(7){left:79.8%}.po:nth-of-type(8){left:89.1%}
+.bo{position:absolute;bottom:.1rem;width:5rem;height:5.94rem;background-size:600% 300%;transition:left .7s;z-index:1}
+#solo.n1 .bo,#solo.n2 .bo,#solo.n3 .bo,#solo.n4 .bo{width:6.6rem;height:7.84rem}
+</style>
+</head>
+<body>
+<main id="tela">
+  <canvas id="fundo" width="1920" height="1080" aria-hidden="true"></canvas>
+  <canvas id="jogo" width="1920" height="1080" role="img" aria-label="Planta da fase"></canvas>
+  <div id="solo" hidden></div>
+  <div id="hud" hidden><div id="sob" hidden>Cada um por si: 8 portas</div><div id="cads"></div><div id="bolsa"></div><div id="tempo"></div></div>
+  <div id="msg" role="status" hidden></div>
+  <div id="info" hidden></div>
+  <div id="canto" hidden></div>
+  <section id="entra"><div id="cx"><div id="qr"></div><div><h1 id="tit">Escape</h1><div id="est" hidden></div><p id="txt">Abrindo a sala…</p><div id="gente"></div><div id="cod"></div><small id="url"></small></div></div></section>
+  <button id="menu" type="button">Voltar ao menu</button>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js?v=5"></script>
+<script src="qrcode.js?v=5"></script>
+<script src="../../turma/elenco.js?v=2"></script>
+<script src="../../turma/corpo.js?v=1"></script>
+<script src="elenco.js?v=5"></script>
+<script src="regras.js?v=5"></script>
+<script src="../../entrar/sessao.js?v=18"></script>
+<script src="rede.js?v=5"></script>
+<script src="tv.js?v=6"></script>
+</body>
+</html>
