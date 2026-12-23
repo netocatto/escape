@@ -1,13 +1,7 @@
 // Tela da TV: sala, desenho do museu, corrida do modo individual, sons e os controles de todos os celulares.
 (function () {
-  var $ = function (i) { return document.getElementById(i); }, cv = $('jogo'), cx = cv.getContext('2d'), E = window.ESCAPE, EL = window.ELENCO, JG = window.JOGAVEIS, img = {};
-  var BICHO = ['caramelo', 'bip', 'coruja', 'laranjinha', 'fantasminha'];
-  function contorno(i) {                                   // borda clara em volta do boneco, para destacar do cenário
-    var c = document.createElement('canvas'), g = c.getContext('2d'), r = 3, a; c.width = i.width; c.height = i.height;
-    for (a = 0; a < 16; a++) g.drawImage(i, Math.round(Math.cos(a * Math.PI / 8) * r), Math.round(Math.sin(a * Math.PI / 8) * r));
-    g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; g.drawImage(i, 0, 0); return c;
-  }
-  function foto(n) { if (img[n]) return; img[n] = 1; var i = new Image(); i.onload = function () { img[n] = n.slice(0, 2) === 'j_' ? contorno(i) : i; if (n === f.fase) fundo(); }; i.src = n.slice(0, 2) === 'j_' ? '../../turma/corpo/' + n.slice(2) + '.webp?v=1' : 'img/' + n + '.webp?v=3'; }
+  var $ = function (i) { return document.getElementById(i); }, cv = $('jogo'), cx = cv.getContext('2d'), E = window.ESCAPE, EL = window.ELENCO, img = {};
+  function foto(n) { if (img[n]) return; img[n] = 1; var i = new Image(); i.onload = function () { img[n] = i; if (n === f.fase) fundo(); }; i.src = 'img/' + n + '.webp?v=2'; }
   function tem(n) { return img[n] && img[n] !== 1 ? img[n] : null; }
   var posto = ''; function fundo() { foto(f.fase); if (posto !== f.fase && tem(f.fase)) { posto = f.fase; $('fundo').getContext('2d').drawImage(img[f.fase], 0, 0); } }
 
@@ -32,9 +26,8 @@
 
   // ---- sala
   var rede, quem = {}, tec = {}, rec = 0; try { rec = +localStorage.getItem('es_rec') || 0; } catch (e) { }
-  function pessoa(b) { return JG.filter(function (e) { return e[0] === b; })[0] || JG[0]; }
-  function pessoaNP(b) { return EL.filter(function (e) { return e[0] === b; })[0] || EL[0]; }
-  function pos(b) { return 'style="background-position:' + turmaPos(pessoa(b)[0]) + '"'; }
+  function pessoa(b) { return EL.filter(function (e) { return e[0] === b; })[0] || EL[0]; }
+  function pos(b) { return 'style="background-position:' + EL.indexOf(pessoa(b)) / (EL.length - 1) * 100 + '% 0"'; }
   // nome de quem está com cada boneco
   var NM = {}; function chama(b) { return NM[b] || pessoa(b)[1]; } function nomeH(b) { return chama(b).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function recebe(uid, b) {
@@ -73,7 +66,7 @@
   if (window.Rede) {
     rede = window.Rede.TV({
       sala: function (cod) { var u = new URL('celular.html', location.href); u.search = '?sala=' + cod; var q = window.qrcode(0, 'M'); q.addData(u.href); q.make(); $('qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); $('cod').textContent = cod.slice(1); var ent = new URL('../../entrar', location.href).href.replace(/^https?:\/\//, ''), q2 = window.qrcode(0, 'L'); q2.addData(u.href); q2.make(); $('canto').innerHTML = q2.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) + '<b>' + cod.slice(1) + '</b><span>' + ent + '</span>'; $('url').textContent = 'Ou abra ' + ent + ' e digite o código'; sala(); },
-      entra: function (uid, b) { var r = recebe(uid, b); if (r.ok) { if (!quem[uid] || quem[uid].ss !== b.ss) quem[uid] = { ss: b.ss, n: +b.c || 0 }; foto('j_' + pessoa(b.b)[0]); ordena(uid); if (r.esp) f.diz(chama(b.b) + ' entra na próxima partida', 'pedido'); sala(); } return r; },
+      entra: function (uid, b) { var r = recebe(uid, b); if (r.ok) { if (!quem[uid] || quem[uid].ss !== b.ss) quem[uid] = { ss: b.ss, n: +b.c || 0 }; foto('b_' + pessoa(b.b)[0]); ordena(uid); if (r.esp) f.diz(chama(b.b) + ' entra na próxima partida', 'pedido'); sala(); } return r; },
       saiu: function (uid) { f.sai(uid); delete quem[uid]; libera(); sala(); }, estado: estado
     });
     rede.abre().catch(function (e) { $('txt').textContent = e.message || 'Não consegui abrir a sala.'; });
@@ -93,8 +86,8 @@
   function curto(b) { var n = NM[b], g = function (x) { var w = x.split(' '); return w[0].length < 3 && w[1] ? w[0] + ' ' + w[1] : w[0]; }; if (!n) return ''; var c = g(n); return f.ativos().some(function (x) { return x.b !== b && NM[x.b] && g(NM[x.b]) === c; }) ? n : c; }
   function plaquinha(p) { var n = curto(p.b); if (!n) return; cx.font = '600 23px Outfit'; var w = cx.measureText(n).width + 24; cx.fillStyle = 'rgba(29,22,56,.82)'; cantos(p.x - w / 2, p.y + 13, w, 31, 15.5); cx.fill(); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.fillText(n, p.x, p.y + 36); }
   function gente(p, t) {
-    var i = tem('j_' + p.b), c = pessoa(p.b)[2]; if (!i) foto('j_' + p.b); oval(p.x, p.y + 2, 46, 15, 'rgba(10,6,24,.42)'); cx.lineWidth = 6; cx.strokeStyle = c; cx.beginPath(); cx.ellipse(p.x, p.y, 40, 11, 0, 0, 7); cx.stroke(); plaquinha(p); if (!i) return;
-    var l = p.dir === 'frente' ? 0 : p.dir === 'lado' ? 1 : 2, k = BICHO.indexOf(p.b) >= 0 ? .85 : 1.1; cx.save(); if (p.esq && l === 1) { cx.translate(p.x * 2, 0); cx.scale(-1, 1); } cx.translate(p.x, p.y); cx.scale(k, k); quadro(i, l, p.passo, 0, 0); cx.restore();
+    var i = tem('b_' + p.b), c = pessoa(p.b)[2]; if (!i) foto('b_' + p.b); oval(p.x, p.y, 40, 12, 'rgba(27,18,64,.2)'); cx.lineWidth = 6; cx.strokeStyle = c; cx.beginPath(); cx.ellipse(p.x, p.y, 40, 11, 0, 0, 7); cx.stroke(); plaquinha(p); if (!i) return;
+    var l = p.dir === 'frente' ? 0 : p.dir === 'lado' ? 1 : 2; cx.save(); if (p.esq && l === 1) { cx.translate(p.x * 2, 0); cx.scale(-1, 1); } quadro(i, l, p.passo, p.x, p.y); cx.restore();
     if (p.pn) { caixa(p.x - 30, p.y - 226, 60, 40, 18, '#fff'); for (var k = 0; k < 3; k++) oval(p.x - 15 + k * 15, p.y - 206 + Math.sin(t / 160 - k) * 3, 5, 5, '#4b3fe0'); }
   }
   function lupa(x, y, c, t) { var r = 21 + Math.sin(t / 320 + x) * 1.6; oval(x, y, r + 4, r + 4, '#fff'); oval(x, y, r, r, c); cx.strokeStyle = '#fff'; cx.lineWidth = 4; cx.beginPath(); cx.arc(x - 3, y - 3, 8, 0, 7); cx.stroke(); linha([x + 4, y + 4, x + 11, y + 11], '#fff', 5); }
@@ -102,7 +95,7 @@
     museu: function (t) {
       var A = f.ab, i, K = f.K, os = A.dino ? 3 : f.us.esqueleto || 0; if (A.egito && (i = tem('sarcofago'))) cx.drawImage(i, 300, 210);
       [[910, 240], [952, 230], [994, 230]].forEach(function (c, n) { if (os > n) linha([c[0], c[1], c[0], 350], '#fffaf0', 11); else { cx.setLineDash([2, 16]); linha([c[0], c[1], c[0], 350], 'rgba(255,255,255,.75)', 8); cx.setLineDash([]); } });
-      if ((i = tem('rostos'))) K.P.ordem.w.o.forEach(function (q, n) { var e = EL.indexOf(pessoaNP(q[1])), x = [262, 396, 530, 664][n]; cx.save(); cx.beginPath(); cx.rect(x - 48, 622, 96, 92); cx.clip(); cx.drawImage(i, e * 96, 0, 96, 96, x - 48, 620, 96, 96); cx.restore(); caixa(x - 15, 606, 30, 28, 8, '#1b1740'); texto(n + 1, x, 628, 23, '#fff'); });
+      if ((i = tem('rostos'))) K.P.ordem.w.o.forEach(function (q, n) { var e = EL.indexOf(pessoa(q[1])), x = [262, 396, 530, 664][n]; cx.save(); cx.beginPath(); cx.rect(x - 48, 622, 96, 92); cx.clip(); cx.drawImage(i, e * 96, 0, 96, 96, x - 48, 620, 96, 96); cx.restore(); caixa(x - 15, 606, 30, 28, 8, '#1b1740'); texto(n + 1, x, 628, 23, '#fff'); });
       if (!A.galeria) { cx.globalAlpha = .75 + Math.sin(t / 130) * .2; [[40, 830, 330, 830], [330, 830, 330, 1038], [40, 900, 330, 1000], [40, 1000, 330, 880]].forEach(function (l) { linha(l, '#ff2d55', 6); }); cx.globalAlpha = 1; [[330, 830], [330, 1036], [330, 880], [330, 1000]].forEach(function (q) { oval(q[0], q[1], 10, 10, '#fff'); }); }
       if (!f.vis.lanterna) { cx.save(); cx.translate(185, 884); cx.fillStyle = '#3a4360'; cx.fillRect(-32, -10, 42, 18); cx.beginPath(); cx.moveTo(10, -10); cx.lineTo(26, -19); cx.lineTo(26, 17); cx.lineTo(10, 8); cx.fill(); cx.fillStyle = '#ffe066'; cx.fillRect(26, -19, 8, 36); cx.restore(); }
       if (!A.cofre) { caixa(1372, 326, 46, 118, 8, '#2b3048'); caixa(1380, 336, 30, 98, 6, '#59657f'); cadeado(1395, 376, .62); } saidaChao(1020, 1034, 140, A.saida);

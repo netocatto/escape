@@ -44,10 +44,10 @@
     T.fecha = function () { G.Sessao.fecha(); if (!T.cod) return Promise.resolve(); var us = Object.keys(gente); var r = T.db.remove(base()).catch(function () { }); return Promise.race([r, new Promise(function (ok) { setTimeout(ok, 900); })]).then(function () { us.forEach(fecha); }); };
     T.abre = function () {
       return banco().then(function (db) {
-        T.db = db; return G.Sessao.abre(db, 'V').then(function (c) {      // o código é o da sessão, igual em todos os jogos
+        T.db = db; return G.Sessao.abre(db, 'E').then(function (c) {      // o código é o da sessão, igual em todos os jogos
           T.cod = c;
           db.onChildAdded(base() + '/inbox', function (k, m) {
-            db.remove(base() + '/inbox/' + k); var b = m && m.uid && le(m.corpo); if (!b || b.jogo !== 'escape3d') return;
+            db.remove(base() + '/inbox/' + k); var b = m && m.uid && le(m.corpo); if (!b || b.jogo !== 'escape') return;
             if (b.a === 'entra') { var r = f.entra(m.uid, b) || {}; if (!r.ok) return manda(m.uid, { a: 'nao', req: m.req, m: r.erro, oc: r.oc, n: Date.now() }); var g = gente[m.uid] = gente[m.uid] || { pc: null, dc: null }; g.some = false; if (g.ss !== b.ss) { g.ss = b.ss; g.seq = -1; } g.modo = 'internet'; g.ultimo = Date.now(); g.ult = ''; g.tView = 0; g.pong = 0; manda(m.uid, { a: 'ok', req: m.req, n: Date.now() }); }
             else if (b.a === 'sdp') responde(m.uid, b.sdp); else if (b.a === 'st') chega(m.uid, b.st, 'internet');
           });
@@ -65,7 +65,7 @@
   // ---- celular: f = { view(obj), rede(texto, modo), fora(msg) }
   function Celular(f) {
     var nm = '', C = { modo: 'internet', ms: 0 }, db, cod, pc = null, dc = null, unsub = [], q = 0, ss = Math.random().toString(36).slice(2, 8), st = {}, ult = '', tEnv = 0, ping = 0, tPing = {}, criado = null, req = null, dentro = false, agenda = null, tent = 0, tRec = 0;
-    function pede(tipo, b) { b.jogo = 'escape3d'; var m = { uid: db.uid, tipo: tipo, corpo: JSON.stringify(b) }; if (tipo === 'join') m.req = req; return db.push('salas/' + cod + '/inbox', m).catch(function () { f.rede('Sem internet'); }); }
+    function pede(tipo, b) { b.jogo = 'escape'; var m = { uid: db.uid, tipo: tipo, corpo: JSON.stringify(b) }; if (tipo === 'join') m.req = req; return db.push('salas/' + cod + '/inbox', m).catch(function () { f.rede('Sem internet'); }); }
     function chama() { req = Math.random().toString(36).slice(2, 10); tRec = performance.now(); return pede('join', { a: 'entra', b: st.b, nm: nm, ss: ss, c: st.n || 0 }); }
     function liga() {
       if (!G.RTCPeerConnection) return; if (pc) { try { pc.close(); } catch (e) { } } var c = pc = new RTCPeerConnection(GELO), d = c.createDataChannel('c', { ordered: false, maxRetransmits: 0 });
