@@ -1,7 +1,13 @@
 // Tela da TV: sala, desenho do museu, corrida do modo individual, sons e os controles de todos os celulares.
 (function () {
   var $ = function (i) { return document.getElementById(i); }, cv = $('jogo'), cx = cv.getContext('2d'), E = window.ESCAPE, EL = window.ELENCO, JG = window.JOGAVEIS, img = {};
-  function foto(n) { if (img[n]) return; img[n] = 1; var i = new Image(); i.onload = function () { img[n] = i; if (n === f.fase) fundo(); }; i.src = n.slice(0, 2) === 'j_' ? '../../turma/corpo/' + n.slice(2) + '.webp?v=1' : 'img/' + n + '.webp?v=2'; }
+  var BICHO = ['caramelo', 'bip', 'coruja', 'laranjinha', 'fantasminha'];
+  function contorno(i) {                                   // borda clara em volta do boneco, para destacar do cenário
+    var c = document.createElement('canvas'), g = c.getContext('2d'), r = 3, a; c.width = i.width; c.height = i.height;
+    for (a = 0; a < 16; a++) g.drawImage(i, Math.round(Math.cos(a * Math.PI / 8) * r), Math.round(Math.sin(a * Math.PI / 8) * r));
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; g.drawImage(i, 0, 0); return c;
+  }
+  function foto(n) { if (img[n]) return; img[n] = 1; var i = new Image(); i.onload = function () { img[n] = n.slice(0, 2) === 'j_' ? contorno(i) : i; if (n === f.fase) fundo(); }; i.src = n.slice(0, 2) === 'j_' ? '../../turma/corpo/' + n.slice(2) + '.webp?v=1' : 'img/' + n + '.webp?v=3'; }
   function tem(n) { return img[n] && img[n] !== 1 ? img[n] : null; }
   var posto = ''; function fundo() { foto(f.fase); if (posto !== f.fase && tem(f.fase)) { posto = f.fase; $('fundo').getContext('2d').drawImage(img[f.fase], 0, 0); } }
 
@@ -87,8 +93,8 @@
   function curto(b) { var n = NM[b], g = function (x) { var w = x.split(' '); return w[0].length < 3 && w[1] ? w[0] + ' ' + w[1] : w[0]; }; if (!n) return ''; var c = g(n); return f.ativos().some(function (x) { return x.b !== b && NM[x.b] && g(NM[x.b]) === c; }) ? n : c; }
   function plaquinha(p) { var n = curto(p.b); if (!n) return; cx.font = '600 23px Outfit'; var w = cx.measureText(n).width + 24; cx.fillStyle = 'rgba(29,22,56,.82)'; cantos(p.x - w / 2, p.y + 13, w, 31, 15.5); cx.fill(); cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.fillText(n, p.x, p.y + 36); }
   function gente(p, t) {
-    var i = tem('j_' + p.b), c = pessoa(p.b)[2]; if (!i) foto('j_' + p.b); oval(p.x, p.y, 40, 12, 'rgba(27,18,64,.2)'); cx.lineWidth = 6; cx.strokeStyle = c; cx.beginPath(); cx.ellipse(p.x, p.y, 40, 11, 0, 0, 7); cx.stroke(); plaquinha(p); if (!i) return;
-    var l = p.dir === 'frente' ? 0 : p.dir === 'lado' ? 1 : 2; cx.save(); if (p.esq && l === 1) { cx.translate(p.x * 2, 0); cx.scale(-1, 1); } quadro(i, l, p.passo, p.x, p.y); cx.restore();
+    var i = tem('j_' + p.b), c = pessoa(p.b)[2]; if (!i) foto('j_' + p.b); oval(p.x, p.y + 2, 46, 15, 'rgba(10,6,24,.42)'); cx.lineWidth = 6; cx.strokeStyle = c; cx.beginPath(); cx.ellipse(p.x, p.y, 40, 11, 0, 0, 7); cx.stroke(); plaquinha(p); if (!i) return;
+    var l = p.dir === 'frente' ? 0 : p.dir === 'lado' ? 1 : 2, k = BICHO.indexOf(p.b) >= 0 ? .85 : 1.1; cx.save(); if (p.esq && l === 1) { cx.translate(p.x * 2, 0); cx.scale(-1, 1); } cx.translate(p.x, p.y); cx.scale(k, k); quadro(i, l, p.passo, 0, 0); cx.restore();
     if (p.pn) { caixa(p.x - 30, p.y - 226, 60, 40, 18, '#fff'); for (var k = 0; k < 3; k++) oval(p.x - 15 + k * 15, p.y - 206 + Math.sin(t / 160 - k) * 3, 5, 5, '#4b3fe0'); }
   }
   function lupa(x, y, c, t) { var r = 21 + Math.sin(t / 320 + x) * 1.6; oval(x, y, r + 4, r + 4, '#fff'); oval(x, y, r, r, c); cx.strokeStyle = '#fff'; cx.lineWidth = 4; cx.beginPath(); cx.arc(x - 3, y - 3, 8, 0, 7); cx.stroke(); linha([x + 4, y + 4, x + 11, y + 11], '#fff', 5); }
